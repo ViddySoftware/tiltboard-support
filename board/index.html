@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="format-detection" content="telephone=no">
+<title>A TiltBoard board for you</title>
+<meta name="description" content="Someone shared a wooden labyrinth with you. Open it in TiltBoard on iPhone or iPad.">
+<link rel="canonical" href="https://viddysoftware.github.io/tiltboard-support/board/">
+<style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#f5f6f8;color:#1b2430;line-height:1.6}
+main{max-width:680px;margin:0 auto;padding:48px 24px 64px}
+h1{font-size:2rem;margin:0 0 4px}
+.sub{color:#5b6675;margin-top:0}
+h2{font-size:1.2rem;margin-top:32px}
+a{color:#b7791f}
+footer{margin-top:48px;color:#5b6675;font-size:.9rem}
+[hidden]{display:none!important}
+.button{display:inline-block;margin:16px 0 0;padding:14px 28px;border-radius:12px;background:#8a5a14;color:#fff;font-size:1.1rem;font-weight:600;text-decoration:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;background:#fff;border:1px solid #d9dde3;border-radius:10px;padding:14px;margin:12px 0;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+button{font:inherit;padding:10px 20px;border-radius:10px;border:1px solid #8a5a14;background:#fff;color:#8a5a14;cursor:pointer}
+.copied{margin-left:12px;color:#5b6675}</style>
+</head>
+<body>
+<main>
+<div id="good" hidden>
+<h1>A board for you</h1>
+<p class="sub">Someone shared a TiltBoard labyrinth with you.</p>
+<p><a class="button" id="open" href="#">Open in TiltBoard</a></p>
+<p>Nothing happened? TiltBoard needs to be installed on this iPhone or iPad. Get TiltBoard: 3D Labyrinth from the App Store, then come back to this link.</p>
+
+<h2>Or use the code</h2>
+<p>In TiltBoard, go to Board Builder, tap Enter code and paste this:</p>
+<div class="code" id="code"></div>
+<p><button type="button" id="copy">Copy code</button><span class="copied" id="copied" role="status"></span></p>
+</div>
+
+<div id="bad" hidden>
+<h1>This link is incomplete or damaged</h1>
+<p class="sub">There is no complete TiltBoard board in it.</p>
+<p>Part of the link probably went missing on the way. Ask the person who sent it to share the board again, and open the whole link.</p>
+</div>
+
+<noscript><h1>A TiltBoard board</h1><p>This page needs JavaScript to read the board from the link. You can also copy everything after the # in the link and paste it in TiltBoard under Board Builder, Enter code.</p></noscript>
+
+<p>The whole board is inside the link. This page doesn’t send it anywhere.</p>
+
+<footer>TiltBoard by Viddy Software · <a href="https://viddysoftware.github.io/tiltboard-support/">Support</a></footer>
+</main>
+<script>
+// Keep these rules the same as BoardLink.parse in the app.
+function boardCode(hash) {
+  var text = hash.replace(/^#/, "");
+  try { text = decodeURIComponent(text); } catch (e) { return null; }
+  text = text.trim().toUpperCase();
+  return text.length <= 1000 && /^TB1[0-9A-Z-]+$/.test(text) ? text : null;
+}
+
+(function () {
+  var byId = function (id) { return document.getElementById(id); };
+  var code = null;
+
+  function show() {
+    code = boardCode(location.hash);
+    byId("good").hidden = !code;
+    byId("bad").hidden = !!code;
+    byId("copied").textContent = "";
+    document.title = code ? "A TiltBoard board for you" : "Damaged TiltBoard link";
+    if (!code) { byId("open").removeAttribute("href"); return; }
+    byId("code").textContent = code;
+    byId("open").href = "tiltboard://board/" + code;
+    openOnce();
+  }
+
+  // Tries the app by itself one time per board, so going back or reloading doesn't bounce away again.
+  function openOnce() {
+    try {
+      if (sessionStorage.getItem("opened") === code) return;
+      sessionStorage.setItem("opened", code);
+    } catch (e) { /* Private browsing can refuse storage. */ }
+    location.href = "tiltboard://board/" + code;
+  }
+
+  function copied(ok) { byId("copied").textContent = ok ? "Copied" : "Press and hold the code to copy it"; }
+
+  function copyBySelecting() {
+    var range = document.createRange(), selection = window.getSelection(), ok = false;
+    range.selectNodeContents(byId("code"));
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try { ok = document.execCommand("copy"); } catch (e) { /* Leaves the code selected. */ }
+    copied(ok);
+  }
+
+  byId("copy").addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { copied(true); }, copyBySelecting);
+    } else { copyBySelecting(); }
+  });
+  window.addEventListener("hashchange", show);
+  show();
+})();
+</script>
+</body>
+</html>
